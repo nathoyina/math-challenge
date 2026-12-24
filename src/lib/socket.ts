@@ -8,12 +8,26 @@ type RoomAck =
 
 let socket: Socket | null = null
 
+function vercelSocket(): boolean {
+  if (typeof window === 'undefined') return false
+  const host = window.location.hostname
+  return host === 'vercel.app' || host.endsWith('.vercel.app')
+}
+
 export function getSocket(): Socket {
   if (!socket) {
-    socket = io({
-      autoConnect: true,
-      transports: ['websocket', 'polling'],
-    })
+    // Vercel serves the Vite client as static files. The game server is the
+    // Socket.IO function, and that host only upgrades WebSocket connections.
+    socket = vercelSocket()
+      ? io({
+          autoConnect: true,
+          path: '/api/socket-io',
+          transports: ['websocket'],
+        })
+      : io({
+          autoConnect: true,
+          transports: ['websocket', 'polling'],
+        })
   }
   return socket
 }

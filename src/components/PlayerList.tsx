@@ -41,6 +41,7 @@ export function PlayerList({ players, phase, selfId }: PlayerListProps) {
           <span className="player-meta">
             {phase === 'question' && player.answered ? 'Locked in' : null}
             {phase === 'question' && !player.answered && player.connected ? 'Thinking' : null}
+            {phase === 'question' && !player.answered && !player.connected ? 'Away' : null}
             {(phase === 'reveal' || phase === 'finished') && player.lastTimeMs != null
               ? `${player.lastCorrect ? '+' : ''}${player.lastPoints} · ${formatSeconds(player.lastTimeMs)}s`
               : null}

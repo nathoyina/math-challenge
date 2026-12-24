@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { DEFAULT_SETTINGS, MAX_PLAYERS, type RoomPublic, type RoomSettings } from '../shared/types.ts'
 import { GameBoard } from './components/GameBoard.tsx'
 import { HowToPlay } from './components/HowToPlay.tsx'
@@ -52,6 +52,7 @@ export default function App() {
   const [muted, setMuted] = useState(isMusicMuted)
   const now = useClock(room?.serverNow ?? null)
   const practiceNow = useClock(null)
+  const roomRef = useRef<RoomPublic | null>(null)
 
   const self = room?.players.find((player) => player.id === selfId)
   const isHost = Boolean(self?.isHost)
@@ -80,24 +81,48 @@ export default function App() {
 
   useEffect(() => {
     const socket = getSocket()
-    const onState = (next: RoomPublic) => setRoom(next)
-    socket.on('roomState', onState)
-
-    const session = loadSession()
-    if (session) {
-      reconnectRoom(session).then((result) => {
-        if (result.ok) {
-          setSelfId(result.session.playerId)
-          setRoom(result.room)
-          setScreen('room')
-        } else {
-          clearSession()
-        }
-      })
+    const onState = (next: RoomPublic) => {
+      roomRef.current = next
+      setRoom(next)
     }
+    let restoring = false
+
+    const restoreSeat = () => {
+      const session = loadSession()
+      if (!session || restoring) return
+      restoring = true
+      reconnectRoom(session)
+        .then((result) => {
+          if (result.ok) {
+            roomRef.current = result.room
+            setSelfId(result.session.playerId)
+            setRoom(result.room)
+            setScreen('room')
+            setError('')
+            return
+          }
+          const hadRoom = Boolean(roomRef.current)
+          roomRef.current = null
+          clearSession()
+          setRoom(null)
+          setSelfId(undefined)
+          if (hadRoom) {
+            setScreen('home')
+            setError('Lost the connection to that room. Create or join again.')
+          }
+        })
+        .finally(() => {
+          restoring = false
+        })
+    }
+
+    socket.on('roomState', onState)
+    socket.on('connect', restoreSeat)
+    if (socket.connected) restoreSeat()
 
     return () => {
       socket.off('roomState', onState)
+      socket.off('connect', restoreSeat)
     }
   }, [])
 
@@ -158,6 +183,7 @@ export default function App() {
       }
       saveSession(result.session)
       saveName(name)
+      roomRef.current = result.room
       setSelfId(result.session.playerId)
       setRoom(result.room)
       setScreen('room')
@@ -180,6 +206,7 @@ export default function App() {
       }
       saveSession(result.session)
       saveName(name)
+      roomRef.current = result.room
       setSelfId(result.session.playerId)
       setRoom(result.room)
       setScreen('room')
@@ -191,6 +218,7 @@ export default function App() {
   function handleLeave() {
     leaveRoom()
     clearSession()
+    roomRef.current = null
     setRoom(null)
     setSelfId(undefined)
     setPractice(null)

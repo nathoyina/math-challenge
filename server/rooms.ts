@@ -264,11 +264,7 @@ export class RoomManager {
     player.lastPoints = scoreAnswer(correct, elapsed, room.questionDurationMs)
     player.score += player.lastPoints
     this.broadcast(room)
-
-    const waiting = room.players.filter((entry) => entry.connected && !entry.answered)
-    if (waiting.length === 0) {
-      this.revealQuestion(room)
-    }
+    this.maybeReveal(room)
   }
 
   private handlePlayAgain(socket: Socket): void {
@@ -307,11 +303,6 @@ export class RoomManager {
       this.removePlayer(room, player.id)
     }, RECONNECT_GRACE_MS)
     this.broadcast(room)
-
-    if (room.phase === 'question') {
-      const waiting = room.players.filter((entry) => entry.connected && !entry.answered)
-      if (waiting.length === 0) this.revealQuestion(room)
-    }
   }
 
   private beginCountdown(room: Room): void {
@@ -364,10 +355,7 @@ export class RoomManager {
     if (room.hostId === playerId) {
       room.hostId = room.players[0]!.id
     }
-    if (room.phase === 'question') {
-      const waiting = room.players.filter((entry) => entry.connected && !entry.answered)
-      if (waiting.length === 0) this.revealQuestion(room)
-    }
+    this.maybeReveal(room)
     this.broadcast(room)
   }
 
@@ -399,6 +387,16 @@ export class RoomManager {
     const player = room?.players.find((entry) => entry.id === index.playerId)
     if (!room || !player) return null
     return { room, player }
+  }
+
+  private maybeReveal(room: Room): void {
+    if (room.phase !== 'question') return
+    // Stay on this question until every seated player has answered.
+    // A brief disconnect must not skip someone who is still in the room.
+    // The question timer still reveals if a player never answers.
+    if (room.players.length > 0 && room.players.every((entry) => entry.answered)) {
+      this.revealQuestion(room)
+    }
   }
 
   private resetAnswer(player: Player): void {

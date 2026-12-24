@@ -39,12 +39,32 @@ export function createRoom(
   return emitAck('createRoom', { name, settings })
 }
 
-export function joinRoom(name: string, code: string): Promise<RoomAck> {
-  return emitAck('joinRoom', { name, code })
+export async function joinRoom(name: string, code: string): Promise<RoomAck> {
+  let result = await emitAck('joinRoom', { name, code })
+  // Rooms live in one function instance. A new socket can land on a different
+  // instance and miss the room, so bounce the connection and try again.
+  for (
+    let attempt = 0;
+    vercelSocket() && attempt < 4 && !result.ok && result.error === 'No room found with that code.';
+    attempt += 1
+  ) {
+    await bounceSocket()
+    result = await emitAck('joinRoom', { name, code })
+  }
+  return result
 }
 
-export function reconnectRoom(session: SessionInfo): Promise<RoomAck> {
-  return emitAck('reconnectRoom', session)
+export async function reconnectRoom(session: SessionInfo): Promise<RoomAck> {
+  let result = await emitAck('reconnectRoom', session)
+  for (
+    let attempt = 0;
+    vercelSocket() && attempt < 4 && !result.ok && result.error === 'Could not restore that seat.';
+    attempt += 1
+  ) {
+    await bounceSocket()
+    result = await emitAck('reconnectRoom', session)
+  }
+  return result
 }
 
 export function updateSettings(settings: Partial<RoomSettings>): void {
@@ -68,6 +88,20 @@ export function leaveRoom(): void {
 }
 
 const ACK_TIMEOUT_MS = 8000
+
+async function bounceSocket(): Promise<void> {
+  const socket = getSocket()
+  socket.disconnect()
+  socket.connect()
+  if (socket.connected) return
+  await new Promise<void>((resolve) => {
+    const timer = window.setTimeout(() => resolve(), ACK_TIMEOUT_MS)
+    socket.once('connect', () => {
+      window.clearTimeout(timer)
+      resolve()
+    })
+  })
+}
 
 function emitAck(event: string, payload: unknown): Promise<RoomAck> {
   return new Promise((resolve) => {

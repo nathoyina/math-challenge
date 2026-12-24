@@ -21,7 +21,7 @@ export function getSocket(): Socket {
     socket = vercelSocket()
       ? io({
           autoConnect: true,
-          path: '/api/socket-io/socket.io',
+          path: '/api/socket-io',
           transports: ['websocket'],
         })
       : io({

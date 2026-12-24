@@ -27,4 +27,4 @@ npm start
 
 The production server listens on port `3001` and serves the built client.
 
-On Vercel, the built client is static and the game server runs as the `/api/socket-io` function. The browser connects there with WebSockets.
+On Vercel, the built client is static and the game server runs as the `/api/socket-io` function. The browser connects to that path with WebSockets.

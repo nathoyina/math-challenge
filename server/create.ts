@@ -7,11 +7,12 @@ import { RoomManager } from './rooms.ts'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
-export function createGameServer(options?: { serveClient?: boolean }): HttpServer {
+export function createGameServer(options?: { serveClient?: boolean; socketPath?: string }): HttpServer {
   const isProd = process.env.NODE_ENV === 'production'
   const app = express()
   const httpServer = createServer(app)
   const io = new Server(httpServer, {
+    path: options?.socketPath ?? '/socket.io',
     cors: {
       origin: isProd ? true : ['http://localhost:5173'],
     },

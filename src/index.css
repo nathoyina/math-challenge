@@ -639,9 +639,17 @@ select {
   gap: 16px;
 }
 
-.modal p {
+.modal p,
+.how-to-steps {
   font-weight: 800;
   line-height: 1.5;
+}
+
+.how-to-steps {
+  margin: 0;
+  padding-left: 1.4em;
+  display: grid;
+  gap: 10px;
 }
 
 .modal-head h2 {

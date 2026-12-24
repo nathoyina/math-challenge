@@ -146,30 +146,46 @@ export default function App() {
 
   async function handleCreate() {
     setError('')
-    const result = await createRoom(name, settings)
-    if (!result.ok) {
-      setError(result.error)
+    if (name.trim().length < 2) {
+      setError('Enter a name with at least 2 characters.')
       return
     }
-    saveSession(result.session)
-    saveName(name)
-    setSelfId(result.session.playerId)
-    setRoom(result.room)
-    setScreen('room')
+    try {
+      const result = await createRoom(name, settings)
+      if (!result.ok) {
+        setError(result.error)
+        return
+      }
+      saveSession(result.session)
+      saveName(name)
+      setSelfId(result.session.playerId)
+      setRoom(result.room)
+      setScreen('room')
+    } catch {
+      setError('Could not create the room. Try again.')
+    }
   }
 
   async function handleJoin() {
     setError('')
-    const result = await joinRoom(name, joinCode)
-    if (!result.ok) {
-      setError(result.error)
+    if (name.trim().length < 2) {
+      setError('Enter a name with at least 2 characters.')
       return
     }
-    saveSession(result.session)
-    saveName(name)
-    setSelfId(result.session.playerId)
-    setRoom(result.room)
-    setScreen('room')
+    try {
+      const result = await joinRoom(name, joinCode)
+      if (!result.ok) {
+        setError(result.error)
+        return
+      }
+      saveSession(result.session)
+      saveName(name)
+      setSelfId(result.session.playerId)
+      setRoom(result.room)
+      setScreen('room')
+    } catch {
+      setError('Could not join the room. Try again.')
+    }
   }
 
   function handleLeave() {

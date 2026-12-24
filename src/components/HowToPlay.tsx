@@ -17,24 +17,12 @@ export function HowToPlay({ onClose }: HowToPlayProps) {
             ×
           </button>
         </div>
-        <p>
-          <strong>Host a game.</strong> Choose operations and difficulty, then create a room. Share
-          the code with up to 4 friends, or start a practice sprint on your own.
-        </p>
-        <p>
-          <strong>Join a game.</strong> Enter your name and the room code. The host starts the race
-          when everyone is in.
-        </p>
-        <p>
-          <strong>Beat the clock.</strong> Type with your computer or phone keyboard. Your first
-          submit is final. The answer appears when everyone has answered or time runs out. Questions
-          last 20 seconds. Addition and subtraction within 20 stay on one line. Larger problems up
-          to 1000 use the column algorithm: show every rename, then the answer, with 30 seconds.
-        </p>
-        <p>
-          <strong>Score points.</strong> A correct answer earns 200 to 1000 points based on time
-          left. Wrong or missed answers earn zero. Highest total wins.
-        </p>
+        <ol className="how-to-steps">
+          <li>Enter your name. Host a room, or practice solo.</li>
+          <li>Friends join with the 4-letter code.</li>
+          <li>Answer before time runs out. First submit counts.</li>
+          <li>Faster correct answers score more. Highest score wins.</li>
+        </ol>
         <button type="button" className="primary-btn" onClick={onClose}>
           Got it
         </button>

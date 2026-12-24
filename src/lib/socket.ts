@@ -53,10 +53,43 @@ export function leaveRoom(): void {
   getSocket().emit('leaveRoom')
 }
 
+const ACK_TIMEOUT_MS = 8000
+
 function emitAck(event: string, payload: unknown): Promise<RoomAck> {
   return new Promise((resolve) => {
-    getSocket().emit(event, payload, ((result: RoomAck) => {
+    const socket = getSocket()
+    let settled = false
+
+    const finish = (result: RoomAck) => {
+      if (settled) return
+      settled = true
+      window.clearTimeout(timer)
+      socket.off('connect', onConnect)
       resolve(result)
-    }) as Ack<RoomAck>)
+    }
+
+    const timer = window.setTimeout(() => {
+      finish({
+        ok: false,
+        error: 'Could not reach the game server. Check your connection and try again.',
+      })
+    }, ACK_TIMEOUT_MS)
+
+    const send = () => {
+      socket.emit(event, payload, ((result: RoomAck) => {
+        if (!result || typeof result !== 'object' || !('ok' in result)) {
+          finish({ ok: false, error: 'The server sent an unexpected reply. Try again.' })
+          return
+        }
+        finish(result)
+      }) as Ack<RoomAck>)
+    }
+
+    const onConnect = () => {
+      send()
+    }
+
+    if (socket.connected) send()
+    else socket.on('connect', onConnect)
   })
 }

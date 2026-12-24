@@ -3,12 +3,40 @@ import type { SessionInfo } from '../../shared/types.ts'
 const KEY = 'mathrush.session'
 const NAME_KEY = 'mathrush.name'
 
+function readStore(kind: 'local' | 'session', key: string): string | null {
+  try {
+    const store = kind === 'local' ? localStorage : sessionStorage
+    return store.getItem(key)
+  } catch {
+    // Private mode, blocked storage, or embedded browsers can deny access.
+    return null
+  }
+}
+
+function writeStore(kind: 'local' | 'session', key: string, value: string): void {
+  try {
+    const store = kind === 'local' ? localStorage : sessionStorage
+    store.setItem(key, value)
+  } catch {
+    // Keep playing in memory when the browser refuses to persist.
+  }
+}
+
+function removeStore(kind: 'local' | 'session', key: string): void {
+  try {
+    const store = kind === 'local' ? localStorage : sessionStorage
+    store.removeItem(key)
+  } catch {
+    // Ignore storage failures.
+  }
+}
+
 export function saveSession(session: SessionInfo): void {
-  sessionStorage.setItem(KEY, JSON.stringify(session))
+  writeStore('session', KEY, JSON.stringify(session))
 }
 
 export function loadSession(): SessionInfo | null {
-  const raw = sessionStorage.getItem(KEY)
+  const raw = readStore('session', KEY)
   if (!raw) return null
   try {
     return JSON.parse(raw) as SessionInfo
@@ -18,13 +46,13 @@ export function loadSession(): SessionInfo | null {
 }
 
 export function clearSession(): void {
-  sessionStorage.removeItem(KEY)
+  removeStore('session', KEY)
 }
 
 export function saveName(name: string): void {
-  localStorage.setItem(NAME_KEY, name)
+  writeStore('local', NAME_KEY, name)
 }
 
 export function loadName(): string {
-  return localStorage.getItem(NAME_KEY) ?? ''
+  return readStore('local', NAME_KEY) ?? ''
 }

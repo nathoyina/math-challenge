@@ -171,9 +171,11 @@ async function expectedStrokeCount(char: string): Promise<number | null> {
 async function loadMedians(char: string): Promise<Stroke[] | null> {
   if (medianCache.has(char)) return medianCache.get(char) ?? null
   try {
-    const response = await fetch(`https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/${encodeURIComponent(char)}.json`)
+    const response = await fetch(`https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/${encodeURIComponent(char)}.json`, {
+      signal: AbortSignal.timeout(1200),
+    })
     if (!response.ok) {
-      medianCache.set(char, null)
+      if (response.status === 404) medianCache.set(char, null)
       return null
     }
     const data = (await response.json()) as { medians?: number[][][] }
@@ -185,7 +187,6 @@ async function loadMedians(char: string): Promise<Stroke[] | null> {
     medianCache.set(char, medians)
     return medians
   } catch {
-    medianCache.set(char, null)
     return null
   }
 }
@@ -367,9 +368,23 @@ function neatnessFrom(options: {
 }
 
 export async function gradeCharacter(strokes: Stroke[], expected: string): Promise<CharGradeResult> {
+  try {
+    return await gradeCharacterInner(strokes, expected)
+  } catch {
+    return { passed: false, neatness: null, reason: 'grader_error' }
+  }
+}
+
+async function gradeCharacterInner(strokes: Stroke[], expected: string): Promise<CharGradeResult> {
   if (!strokes.length) return { passed: false, neatness: null, reason: 'empty' }
-  const expectedCount = await expectedStrokeCount(expected)
-  const matches = await lookup(strokes, 40)
+  let matches: LookupMatch[] = []
+  try {
+    matches = await lookup(strokes, 40)
+  } catch {
+    matches = []
+  }
+  const expectedCount = strokeCountCache.has(expected) ? (strokeCountCache.get(expected) ?? null) : null
+  if (!strokeCountCache.has(expected)) void expectedStrokeCount(expected)
   const judged = acceptMatch(matches, expected, strokes.length)
   if (judged.ok && strokeCountOk(strokes.length, expectedCount)) {
     return {

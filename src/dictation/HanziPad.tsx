@@ -79,7 +79,13 @@ export const HanziPad = forwardRef<HanziPadHandle, HanziPadProps>(function Hanzi
   }
 
   useImperativeHandle(ref, () => ({
-    getStrokes: () => strokesRef.current.map((stroke) => stroke.map((point) => [...point] as StrokePoint)),
+    getStrokes: () => {
+      const strokes = strokesRef.current.map((stroke) => stroke.map((point) => [...point] as StrokePoint))
+      if (currentRef.current?.length) {
+        strokes.push(currentRef.current.map((point) => [...point] as StrokePoint))
+      }
+      return strokes
+    },
     undo: () => {
       strokesRef.current = strokesRef.current.slice(0, -1)
       onChange?.(strokesRef.current)

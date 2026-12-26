@@ -267,6 +267,10 @@
   width: min(148px, 42vw);
 }
 
+.tx-boxes:has(.tx-box-wrap:nth-child(3)) .tx-box-wrap {
+  width: min(132px, 40vw);
+}
+
 .tx-box-tools {
   display: flex;
   justify-content: flex-end;
@@ -339,7 +343,12 @@
 }
 
 .tx-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
   margin-top: 16px;
+  padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--tx-bg) 28%);
 }
 
 .tx-actions button {

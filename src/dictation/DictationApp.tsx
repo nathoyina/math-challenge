@@ -291,6 +291,7 @@ function DailyPlay({
         const chars = Array.from(word.word)
         advance(blankResult(word, chars.length, elapsedSec, true))
       }}
+      last={index + 1 >= puzzle.words.length}
       onGraded={(result) => advance({ ...result, id: word.id, sgLevel: word.sgLevel, tier: word.tier })}
     />
   )
@@ -326,6 +327,7 @@ function WordWriter({
   onGraded,
   allowRetry = false,
   autoStart = false,
+  last = false,
 }: {
   word: Pick<DictationWord, 'word' | 'pinyin' | 'meaning' | 'sentence'>
   index: number
@@ -338,6 +340,7 @@ function WordWriter({
   onGraded: (result: WordResult, passed: boolean) => void
   allowRetry?: boolean
   autoStart?: boolean
+  last?: boolean
 }) {
   const chars = useMemo(() => Array.from(word.word), [word.word])
   const pads = useRef<Array<HanziPadHandle | null>>([])
@@ -350,6 +353,7 @@ function WordWriter({
   const [pendingResult, setPendingResult] = useState<WordResult | null>(null)
   const [before, after] = sentenceParts(word.sentence)
   const timedOut = useRef(false)
+  const verdictRef = useRef<HTMLParagraphElement | null>(null)
 
   useEffect(() => {
     if (autoStart) setStartedAt(Date.now())
@@ -366,6 +370,11 @@ function WordWriter({
 
   const elapsed = startedAt ? (now - startedAt) / 1000 : 0
   const remaining = timeLimitSec != null && startedAt ? Math.max(0, timeLimitSec - elapsed) : null
+
+  useEffect(() => {
+    if (!verdict) return
+    verdictRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [verdict])
 
   useEffect(() => {
     if (remaining !== 0 || busy || timedOut.current) return
@@ -478,7 +487,7 @@ function WordWriter({
       </div>
       <p className="tx-hint">{startedAt ? 'One character per box · Standard stroke order grades best' : 'Timer starts on touch · Standard stroke order grades best'}</p>
       {verdict ? (
-        <p className={verdict === 'correct' ? 'tx-verdict pass' : 'tx-verdict fail'} role="status">
+        <p ref={verdictRef} className={verdict === 'correct' ? 'tx-verdict pass' : 'tx-verdict fail'} role="status">
           {verdict === 'correct' ? 'Correct' : 'Wrong'}
         </p>
       ) : null}
@@ -490,7 +499,7 @@ function WordWriter({
             className="tx-primary"
             onClick={() => onGraded(pendingResult, pendingResult.correctChars === pendingResult.totalChars)}
           >
-            Next
+            {last ? 'See results' : 'Next'}
           </button>
         ) : (
           <>

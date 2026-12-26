@@ -468,7 +468,9 @@ function WordWriter({
             />
             {feedback[charIndex] ? (
               <p className={feedback[charIndex] === 'pass' ? 'tx-mark pass' : 'tx-mark fail'}>
-                {feedback[charIndex] === 'pass' ? `Correct · ${char}` : `Wrong · ${char}`}
+                {allowRetry
+                  ? (feedback[charIndex] === 'pass' ? 'Correct' : 'Wrong')
+                  : (feedback[charIndex] === 'pass' ? `Correct · ${char}` : `Wrong · ${char}`)}
               </p>
             ) : null}
           </div>

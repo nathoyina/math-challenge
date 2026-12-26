@@ -3,6 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import express from 'express'
 import { Server } from 'socket.io'
+import { DictationRoomManager } from './dictationRooms.ts'
 import { RoomManager } from './rooms.ts'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -19,8 +20,10 @@ export function createGameServer(options?: { serveClient?: boolean; socketPath?:
   })
 
   const rooms = new RoomManager(io)
+  const dictationRooms = new DictationRoomManager(io)
   io.on('connection', (socket) => {
     rooms.attach(socket)
+    dictationRooms.attach(socket)
   })
 
   app.get('/health', (_req, res) => {

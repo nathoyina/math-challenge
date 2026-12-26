@@ -1,0 +1,11 @@
+HanziLookup  (gugray/hanzi_lookup)
+Source: https://github.com/gugray/hanzi_lookup
+License: GNU Lesser General Public License v3
+
+hanzi_lookup.js and hanzi_lookup_bg.wasm are unmodified files from the
+upstream web_demo folder. They provide on-device Chinese handwriting
+lookup. The worker in this folder is an application wrapper around that
+public lookup API.
+
+The LGPL text is in LICENSE. You may replace these library files with
+another build of the same library.

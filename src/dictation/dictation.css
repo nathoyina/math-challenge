@@ -446,6 +446,11 @@
   background: var(--tx-red);
 }
 
+.tx-roster {
+  max-height: 168px;
+  overflow: auto;
+}
+
 .tx-board {
   margin-top: 14px;
   background: #1d3a2c;

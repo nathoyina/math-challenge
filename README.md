@@ -18,6 +18,7 @@ Open [http://localhost:5173](http://localhost:5173).
 - Division uses divisors up to 9.
 - Upbeat music starts after the first tap or key press. Use the music button to mute it.
 - **听写** is the handwritten Chinese dictation game. Open it from the game picker, or with `?dictation` / `?room=ABCD`.
+- Dictation multiplayer rooms hold up to 10 players.
 
 ## Chinese writing score
 

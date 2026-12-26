@@ -1,6 +1,6 @@
 import type { SurvivalWord } from './types.ts'
 
-export const TX_MAX_PLAYERS = 4
+export const TX_MAX_PLAYERS = 10
 
 export type TxPhase = 'lobby' | 'countdown' | 'writing' | 'reveal' | 'finished'
 export type TxGameMode = 'ffa' | 'team'

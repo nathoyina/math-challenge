@@ -880,7 +880,7 @@ function Multiplayer({ initialRoom, onBack }: { initialRoom: string; onBack: () 
 
   return (
     <section>
-      <div className="tx-card">
+      <div className="tx-card tx-roster">
         {room.players.map((player) => (
           <div className="tx-row" key={player.id}>
             <span>{player.name}</span>

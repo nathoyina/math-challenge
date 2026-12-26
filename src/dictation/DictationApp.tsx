@@ -346,6 +346,8 @@ function WordWriter({
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState<Array<'pass' | 'fail' | null>>(chars.map(() => null))
   const [message, setMessage] = useState('')
+  const [verdict, setVerdict] = useState<'correct' | 'wrong' | null>(null)
+  const [pendingResult, setPendingResult] = useState<WordResult | null>(null)
   const [before, after] = sentenceParts(word.sentence)
   const timedOut = useRef(false)
 
@@ -372,44 +374,62 @@ function WordWriter({
   }, [remaining, busy, onSkip, timeLimitSec, elapsed])
 
   async function submit() {
-    if (busy) return
+    if (busy || pendingResult) return
     setBusy(true)
     setMessage('')
-    const strokes = chars.map((_, charIndex) => pads.current[charIndex]?.getStrokes() ?? [])
-    const grades = await Promise.all(strokes.map((stroke, charIndex) => gradeCharacter(stroke, chars[charIndex] ?? '')))
-    const passedFlags = grades.map((grade) => grade.passed)
-    if (chars.length === 2 && chars[0] === chars[1] && passedFlags.some(Boolean)) {
-      passedFlags[0] = true
-      passedFlags[1] = true
-    }
-    setFeedback(passedFlags.map((passed) => (passed ? 'pass' : 'fail')))
-    const correct = passedFlags.filter(Boolean).length
-    if (correct === chars.length) playPass()
-    else if (correct > 0) playPartial()
-    else playFail()
+    setVerdict(null)
+    try {
+      const grades = []
+      const passedFlags: boolean[] = []
+      for (let charIndex = 0; charIndex < chars.length; charIndex += 1) {
+        const stroke = pads.current[charIndex]?.getStrokes() ?? []
+        const grade = await gradeCharacter(stroke, chars[charIndex] ?? '')
+        grades.push(grade)
+        passedFlags.push(grade.passed)
+        setFeedback((current) => {
+          const next = [...current]
+          next[charIndex] = grade.passed ? 'pass' : 'fail'
+          return next
+        })
+      }
+      if (chars.length === 2 && chars[0] === chars[1] && passedFlags.some(Boolean)) {
+        passedFlags[0] = true
+        passedFlags[1] = true
+        setFeedback(['pass', 'pass'])
+      }
+      const correct = passedFlags.filter(Boolean).length
+      const passed = correct === chars.length
+      setVerdict(passed ? 'correct' : 'wrong')
+      if (passed) playPass()
+      else if (correct > 0) playPartial()
+      else playFail()
 
-    if (allowRetry && correct < chars.length) {
-      setMessage('Not quite — fix or clear and try again!')
+      if (allowRetry && !passed) {
+        setMessage('Wrong — fix or clear and try again.')
+        return
+      }
+
+      setPendingResult({
+        id: 'word' in word && 'id' in word ? String((word as DictationWord).id ?? '') : '',
+        word: word.word,
+        pinyin: word.pinyin,
+        meaning: word.meaning,
+        sgLevel: 'sgLevel' in word ? String((word as DictationWord).sgLevel) : '',
+        tier: 'tier' in word ? Number((word as DictationWord).tier) : 0,
+        skipped: false,
+        correctChars: correct,
+        totalChars: chars.length,
+        charResults: passedFlags,
+        charNeatness: grades.map((grade) => grade.neatness),
+        score: wordScore(correct, chars.length),
+        elapsedSec: Math.round(elapsed * 10) / 10,
+      })
+    } catch {
+      setVerdict('wrong')
+      setMessage('Could not finish grading. Try again.')
+    } finally {
       setBusy(false)
-      return
     }
-
-    const result: WordResult = {
-      id: 'word' in word && 'id' in word ? String((word as DictationWord).id ?? '') : '',
-      word: word.word,
-      pinyin: word.pinyin,
-      meaning: word.meaning,
-      sgLevel: 'sgLevel' in word ? String((word as DictationWord).sgLevel) : '',
-      tier: 'tier' in word ? Number((word as DictationWord).tier) : 0,
-      skipped: false,
-      correctChars: correct,
-      totalChars: chars.length,
-      charResults: passedFlags,
-      charNeatness: grades.map((grade) => grade.neatness),
-      score: wordScore(correct, chars.length),
-      elapsedSec: Math.round(elapsed * 10) / 10,
-    }
-    window.setTimeout(() => onGraded(result, correct === chars.length), 900)
   }
 
   return (
@@ -442,19 +462,46 @@ function WordWriter({
               ref={(handle) => {
                 pads.current[charIndex] = handle
               }}
-              disabled={busy}
+              disabled={busy || Boolean(pendingResult)}
               feedback={feedback[charIndex]}
               onFirstStroke={() => setStartedAt((value) => value ?? Date.now())}
             />
+            {feedback[charIndex] ? (
+              <p className={feedback[charIndex] === 'pass' ? 'tx-mark pass' : 'tx-mark fail'}>
+                {feedback[charIndex] === 'pass' ? `Correct · ${char}` : `Wrong · ${char}`}
+              </p>
+            ) : null}
           </div>
         ))}
       </div>
       <p className="tx-hint">{startedAt ? 'One character per box · Standard stroke order grades best' : 'Timer starts on touch · Standard stroke order grades best'}</p>
+      {verdict ? (
+        <p className={verdict === 'correct' ? 'tx-verdict pass' : 'tx-verdict fail'} role="status">
+          {verdict === 'correct' ? 'Correct' : 'Wrong'}
+        </p>
+      ) : null}
       {message ? <p className="tx-error">{message}</p> : null}
       <div className="tx-actions">
-        <button type="button" className="tx-ghost" disabled={busy} onClick={() => pads.current.forEach((pad) => pad?.clear())}>Clear</button>
-        <button type="button" className="tx-danger" disabled={busy} onClick={() => void submit()}>{busy ? 'Grading…' : 'Submit'}</button>
-        <button type="button" className="tx-ghost" disabled={busy} onClick={() => onSkip(Math.round(elapsed * 10) / 10)}>Skip</button>
+        {pendingResult ? (
+          <button
+            type="button"
+            className="tx-primary"
+            onClick={() => onGraded(pendingResult, pendingResult.correctChars === pendingResult.totalChars)}
+          >
+            Next
+          </button>
+        ) : (
+          <>
+            <button type="button" className="tx-ghost" disabled={busy} onClick={() => {
+              setVerdict(null)
+              setFeedback(chars.map(() => null))
+              setMessage('')
+              pads.current.forEach((pad) => pad?.clear())
+            }}>Clear</button>
+            <button type="button" className="tx-danger" disabled={busy} onClick={() => void submit()}>{busy ? 'Checking…' : 'Submit'}</button>
+            <button type="button" className="tx-ghost" disabled={busy} onClick={() => onSkip(Math.round(elapsed * 10) / 10)}>Skip</button>
+          </>
+        )}
       </div>
     </section>
   )

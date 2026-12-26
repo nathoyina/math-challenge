@@ -303,6 +303,27 @@
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tx-red) 45%, transparent);
 }
 
+.tx-mark,
+.tx-verdict {
+  margin: 6px 0 0;
+  text-align: center;
+  font-weight: 800;
+}
+
+.tx-mark.pass,
+.tx-verdict.pass {
+  color: var(--tx-pass);
+}
+
+.tx-mark.fail,
+.tx-verdict.fail {
+  color: var(--tx-red);
+}
+
+.tx-verdict {
+  font-size: 28px;
+}
+
 .tx-hint,
 .tx-error,
 .tx-note {
